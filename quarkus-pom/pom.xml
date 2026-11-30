@@ -35,6 +35,17 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Quarkus 4 needs newer APIs than Jakarta EE 11, keep in sync with quarkus-bom of quarkus-maven-plugin version below -->
+            <dependency>
+                <groupId>jakarta.persistence</groupId>
+                <artifactId>jakarta.persistence-api</artifactId>
+                <version>4.0.0-M8</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.data</groupId>
+                <artifactId>jakarta.data-api</artifactId>
+                <version>1.1.0-M4</version>
+            </dependency>
             <dependency>
                 <groupId>jakarta.platform</groupId>
                 <artifactId>jakarta.jakartaee-bom</artifactId>
