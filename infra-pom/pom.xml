@@ -15,7 +15,7 @@
     </parent>
 
     <name>Infrastructure POM</name>
-    <description>Opinionated infrastructure to be used as parent POM</description>
+    <description>No-boilerplate Maven builds: parent POM with test, coverage and integration-test infrastructure</description>
 
     <properties>
         <project.build.outputTimestamp>2025-06-20T00:03:03Z</project.build.outputTimestamp>

@@ -10,7 +10,7 @@
     <version>x-SNAPSHOT</version>
 
     <name>Base POM</name>
-    <description>Minimal base POM to be used as parent POM</description>
+    <description>No-boilerplate Maven builds: parent POM that carries compiler, test, coverage, checkstyle and release configuration</description>
     <url>https://github.com/flowlogix</url>
 
     <licenses>

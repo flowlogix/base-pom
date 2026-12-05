@@ -1,7 +1,8 @@
-= Base POM
+= Base POM: No-Boilerplate Maven Builds
 
-Dramatically simplifies your project's build configuration, to be used in your projects as a parent POM. +
-Supports Maven 4 and 3
+Your pom.xml shrinks to a few lines. Parent POMs carry the compiler, testing, code coverage, checkstyle and release configuration for you. +
+Supports Maven 4 and 3. +
+Part of Flow Logix, the No-Boilerplate Java. Documentation: https://docs.flowlogix.com/base-pom[docs.flowlogix.com/base-pom]
 
 == Usage
 Inherit from this POM in your project's `pom.xml`, then remove 1000s of lines of boilerplate configuration, and override the provided properties to configure your project if needed. Base POM is designed to stay out of your way, while providing a solid foundation for your Maven projects. Anything that's not necessary for your project can be opted out or overridden.

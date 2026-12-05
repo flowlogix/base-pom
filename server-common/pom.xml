@@ -16,7 +16,7 @@
     </parent>
 
     <name>Server Common</name>
-    <description>Common server configuration (Payara, GlassFish) to be used as parent POM</description>
+    <description>No-boilerplate Maven builds: common parent POM for Payara and GlassFish applications</description>
 
     <properties>
         <eclipselink.version>5.0.2</eclipselink.version>

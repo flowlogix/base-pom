@@ -16,7 +16,7 @@
     </parent>
 
     <name>GlassFish configuration POM</name>
-    <description>Opinionated Eclipse GlassFish configuration to be used as parent POM</description>
+    <description>No-boilerplate Maven builds: parent POM for Eclipse GlassFish applications</description>
 
     <properties>
         <glassfish.version>8.0.5</glassfish.version>

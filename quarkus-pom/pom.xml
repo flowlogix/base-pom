@@ -15,7 +15,7 @@
     <version>x-SNAPSHOT</version>
 
     <name>Quarkus configuration POM</name>
-    <description>Opinionated Quarkus configuration to be used as parent POM</description>
+    <description>No-boilerplate Maven builds: parent POM for Quarkus applications</description>
 
     <dependencies>
         <dependency>
