@@ -11,7 +11,7 @@
 
     <name>Base POM</name>
     <description>No-boilerplate Maven builds: parent POM that carries compiler, test, coverage, checkstyle and release configuration</description>
-    <url>https://github.com/flowlogix</url>
+    <url>https://docs.flowlogix.com/base-pom</url>
 
     <licenses>
         <license>
