@@ -19,7 +19,7 @@
     <description>No-boilerplate Maven builds: parent POM for Payara applications</description>
 
     <properties>
-        <payara.version>7.2026.11</payara.version>
+        <payara.version>7.2026.12</payara.version>
         <arquillian.payara.version>3.1</arquillian.payara.version>
         <server.jdk.range>[17,26)</server.jdk.range>
         <server.dir>payara7</server.dir>
