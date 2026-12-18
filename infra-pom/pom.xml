@@ -565,7 +565,7 @@
                             <skip>true</skip>
                         </gitDescribe>
                         <generateGitPropertiesFile>true</generateGitPropertiesFile>
-                        <includeOnlyProperties>
+                        <includeOnlyProperties combine.children="append">
                             <includeOnlyProperty>^git.build.version$</includeOnlyProperty>
                             <includeOnlyProperty>^git.commit.id.abbrev$</includeOnlyProperty>
                         </includeOnlyProperties>
