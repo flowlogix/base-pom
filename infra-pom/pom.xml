@@ -347,7 +347,7 @@
             <plugin>
                 <groupId>com.github.siom79.japicmp</groupId>
                 <artifactId>japicmp-maven-plugin</artifactId>
-                <version>0.28.0</version>
+                <version>1.0.0</version>
                 <configuration>
                     <parameter>
                         <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
@@ -551,7 +551,7 @@
                 <plugin>
                     <groupId>io.github.git-commit-id</groupId>
                     <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <version>10.1.0</version>
+                    <version>10.1.1</version>
                     <executions>
                         <execution>
                             <goals>
