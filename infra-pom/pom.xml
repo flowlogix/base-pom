@@ -566,7 +566,7 @@
                         <dateFormatTimeZone>UTC</dateFormatTimeZone>
                         <includeOnlyProperties combine.children="append">
                             <includeOnlyProperty>^git.build.version$</includeOnlyProperty>
-                            <includeOnlyProperty>^git.commit.id.abbrev$</includeOnlyProperty>
+                            <includeOnlyProperty>^git.commit.id.(abbrev|full)$</includeOnlyProperty>
                             <includeOnlyProperty>^git.commit.time$</includeOnlyProperty>
                         </includeOnlyProperties>
                     </configuration>
