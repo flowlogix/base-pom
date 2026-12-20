@@ -98,6 +98,7 @@
         <shrinkwrap.api.version>2.0.1.Final</shrinkwrap.api.version>
         <shrinkwrap.resolver.version>3.3.7</shrinkwrap.resolver.version>
         <mockito.version>5.25.0</mockito.version>
+        <ayza.version>10.1.2</ayza.version>
     </properties>
 
     <distributionManagement>
@@ -118,6 +119,13 @@
                 <version>${jakarta.ee.version}</version>
                 <scope>provided</scope>
                 <optional>true</optional>
+            </dependency>
+            <dependency>
+                <!-- Trusts self-signed certificates of a local Open Liberty server, one version for
+                     openliberty-pom, the integration test dependency chain and the container-deploy-plugin -->
+                <groupId>io.github.hakky54</groupId>
+                <artifactId>ayza</artifactId>
+                <version>${ayza.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.mockito</groupId>

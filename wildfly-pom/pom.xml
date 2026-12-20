@@ -97,6 +97,19 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <!-- What the plugin manages WildFly with, which it leaves out so that projects for other servers do not download it -->
+                <groupId>com.flowlogix.plugins</groupId>
+                <artifactId>container-deploy-plugin</artifactId>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.flowlogix.plugins</groupId>
+                        <artifactId>container-deploy-plugin-wildfly</artifactId>
+                        <version>${container.deploy.plugin.version}</version>
+                        <type>pom</type>
+                    </dependency>
+                </dependencies>
+            </plugin>
         </plugins>
 
         <pluginManagement>
