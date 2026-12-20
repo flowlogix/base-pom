@@ -27,7 +27,7 @@
         <openliberty.runtime>openliberty-jakartaee11</openliberty.runtime>
         <!-- Name of a server that the build did not start, the one that it starts is always defaultServer -->
         <openliberty.server.name>defaultServer</openliberty.server.name>
-        <sslcontext.kickstart.version>9.1.0</sslcontext.kickstart.version>
+        <sslcontext.kickstart.version>9.2.1</sslcontext.kickstart.version>
         <!-- Features of the server that runs in a container, in the server-docker profile,
              separated by commas, Jakarta EE by default -->
         <openliberty.features/>
