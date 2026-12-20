@@ -27,7 +27,7 @@
         <openliberty.runtime>openliberty-jakartaee11</openliberty.runtime>
         <!-- Name of a server that the build did not start, the one that it starts is always defaultServer -->
         <openliberty.server.name>defaultServer</openliberty.server.name>
-        <sslcontext.kickstart.version>9.1.0</sslcontext.kickstart.version>
+        <ayza.version>10.1.2</ayza.version>
         <!-- Features of the server that runs in a container, in the server-docker profile,
              separated by commas, Jakarta EE by default -->
         <openliberty.features/>
@@ -89,8 +89,8 @@
         <!-- The integration test dependency chain trusts the certificate that the server made for itself with this -->
         <dependency>
             <groupId>io.github.hakky54</groupId>
-            <artifactId>sslcontext-kickstart</artifactId>
-            <version>${sslcontext.kickstart.version}</version>
+            <artifactId>ayza</artifactId>
+            <version>${ayza.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
