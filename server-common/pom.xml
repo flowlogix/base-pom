@@ -48,6 +48,9 @@
         <!-- JPA static metamodel generator, the one of the persistence provider that the server uses -->
         <jpa.modelgen.groupId>org.eclipse.persistence</jpa.modelgen.groupId>
         <jpa.modelgen.artifactId>org.eclipse.persistence.jpa.modelgen.processor</jpa.modelgen.artifactId>
+        <!-- Administrator of a server that asks for one, which is one in a container or a remote one -->
+        <server.adminUser>admin</server.adminUser>
+        <server.adminPassword>admin</server.adminPassword>
         <server.http.port>8080</server.http.port>
         <server.https.port>8181</server.https.port>
         <server.arquillian.container/>

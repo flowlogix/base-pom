@@ -46,8 +46,6 @@
              adds to a server that it starts. A server that is started some other way has to have one -->
         <server.adminHost>localhost</server.adminHost>
         <server.adminUrl>https://${server.adminHost}:${server.https.port}</server.adminUrl>
-        <server.adminUser>admin</server.adminUser>
-        <server.adminPassword>admin</server.adminPassword>
         <!-- Arquillian starts and stops the applications of a server that the build started,
              and deploys remotely to any other server, which is where the profiles change this -->
         <server.arquillian.container>openliberty</server.arquillian.container>

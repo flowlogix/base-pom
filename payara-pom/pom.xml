@@ -62,4 +62,26 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <!-- Arquillian containers are configured here, so projects do not have to have them
+                                 in their arquillian.xml. This one is for a server on this machine -->
+                            <arq.container.payara.default>true</arq.container.payara.default>
+                            <!-- And this one is for a server in a container, or a remote one, which is secure -->
+                            <arq.container.payara-docker.configuration.adminHttps>true</arq.container.payara-docker.configuration.adminHttps>
+                            <arq.container.payara-docker.configuration.ignoreCertificates>true</arq.container.payara-docker.configuration.ignoreCertificates>
+                            <arq.container.payara-docker.configuration.adminUser>${server.adminUser}</arq.container.payara-docker.configuration.adminUser>
+                            <arq.container.payara-docker.configuration.adminPassword>${server.adminPassword}</arq.container.payara-docker.configuration.adminPassword>
+                        </systemPropertyVariables>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>
