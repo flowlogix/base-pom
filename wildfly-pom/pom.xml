@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <packaging>pom</packaging>
+
+    <artifactId>wildfly-pom</artifactId>
+    <version>x-SNAPSHOT</version>
+
+    <parent>
+        <groupId>com.flowlogix</groupId>
+        <artifactId>server-common</artifactId>
+        <version>x-SNAPSHOT</version>
+        <relativePath>../server-common</relativePath>
+    </parent>
+
+    <name>WildFly configuration POM</name>
+    <description>No-boilerplate Maven builds: parent POM for WildFly applications</description>
+
+    <properties>
+        <wildfly.version>42.0.1.Final</wildfly.version>
+        <arquillian.wildfly.version>5.1.0.Final</arquillian.wildfly.version>
+        <!-- Keep in sync with the Hibernate ORM version of the WildFly version above -->
+        <hibernate.version>7.4.18.Final</hibernate.version>
+        <!-- Server configuration file in standalone/configuration, standalone-full.xml adds messaging -->
+        <wildfly.server.config>standalone.xml</wildfly.server.config>
+        <server.executable.suffix.unix>.sh</server.executable.suffix.unix>
+        <!-- Console output of the server, which runs in the background -->
+        <wildfly.console.log>${dependencies.output-directory}/${server.dir}/standalone/log/console.log</wildfly.console.log>
+        <server.jdk.range>[17,26)</server.jdk.range>
+        <server.type>wildfly</server.type>
+        <server.dir>wildfly-${wildfly.version}</server.dir>
+        <server.groupId>org.wildfly</server.groupId>
+        <server.artifactId>wildfly-dist</server.artifactId>
+        <server.version>${wildfly.version}</server.version>
+        <!-- Same version as the server that runs locally, in the server-docker profile,
+             with a JDK that is not older than maven.compiler.release -->
+        <wildfly.image.jdk>jdk25</wildfly.image.jdk>
+        <server.imageName>quay.io/wildfly/wildfly:${wildfly.version}-${wildfly.image.jdk}</server.imageName>
+        <server.arquillian.container>wildfly</server.arquillian.container>
+        <server.arquillian.container.docker>wildfly-docker</server.arquillian.container.docker>
+        <!-- WildFly starts in the foreground, the container-deploy-plugin waits for it to be ready -->
+        <server.start.executable>${dependencies.output-directory}/${server.dir}/bin/standalone${server.executable.suffix}</server.start.executable>
+        <server.start.command>--server-config=${wildfly.server.config}</server.start.command>
+        <server.start.async>true</server.start.async>
+        <server.stop.executable>${dependencies.output-directory}/${server.dir}/bin/jboss-cli${server.executable.suffix}</server.stop.executable>
+        <server.stop.command>--commands=connect,shutdown</server.stop.command>
+        <jpa.modelgen.groupId>org.hibernate.orm</jpa.modelgen.groupId>
+        <jpa.modelgen.artifactId>hibernate-processor</jpa.modelgen.artifactId>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.wildfly.arquillian</groupId>
+            <artifactId>wildfly-arquillian-container-remote</artifactId>
+            <version>${arquillian.wildfly.version}</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jboss.arquillian.container</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jboss.arquillian.testenricher</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jboss.arquillian.protocol</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+    </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-processor</artifactId>
+                <version>${hibernate.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>start-domain</id>
+                        <configuration>
+                            <outputFile>${wildfly.console.log}</outputFile>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <!-- The Arquillian container of a server on this machine needs no configuration,
+                                 this is what defines it, so projects do not have to have it in their arquillian.xml -->
+                            <arq.container.wildfly.default>true</arq.container.wildfly.default>
+                            <!-- Same configuration for the server that runs in a container, in the server-docker profile -->
+                            <wildfly.server.config>${wildfly.server.config}</wildfly.server.config>
+                        </systemPropertyVariables>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

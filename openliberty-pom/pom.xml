@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <packaging>pom</packaging>
+
+    <artifactId>openliberty-pom</artifactId>
+    <version>x-SNAPSHOT</version>
+
+    <parent>
+        <groupId>com.flowlogix</groupId>
+        <artifactId>server-common</artifactId>
+        <version>x-SNAPSHOT</version>
+        <relativePath>../server-common</relativePath>
+    </parent>
+
+    <name>Open Liberty configuration POM</name>
+    <description>No-boilerplate Maven builds: parent POM for Open Liberty applications</description>
+
+    <properties>
+        <openliberty.version>26.0.0.11</openliberty.version>
+        <arquillian.liberty.version>3.0.0</arquillian.liberty.version>
+        <!-- For a server that the build started, the profiles change this to remote -->
+        <arquillian.liberty.artifactId>arquillian-liberty-managed-jakarta</arquillian.liberty.artifactId>
+        <!-- Runtime package, others include openliberty-webProfile11 and openliberty-runtime, which has every feature -->
+        <openliberty.runtime>openliberty-jakartaee11</openliberty.runtime>
+        <!-- Name of a server that the build did not start, the one that it starts is always defaultServer -->
+        <openliberty.server.name>defaultServer</openliberty.server.name>
+        <!-- Features of the server that runs in a container, in the server-docker profile,
+             separated by commas, Jakarta EE by default -->
+        <openliberty.features/>
+        <server.jdk.range>[17,26)</server.jdk.range>
+        <server.type>openliberty</server.type>
+        <server.dir>wlp</server.dir>
+        <server.groupId>io.openliberty</server.groupId>
+        <server.artifactId>${openliberty.runtime}</server.artifactId>
+        <server.version>${openliberty.version}</server.version>
+        <!-- Same version as the server that runs locally, in the server-docker profile,
+             with a JDK that is not older than maven.compiler.release -->
+        <openliberty.image.variant>full-java25-openj9-ubi-minimal</openliberty.image.variant>
+        <server.imageName>icr.io/appcafe/open-liberty:${openliberty.version}-${openliberty.image.variant}</server.imageName>
+        <server.http.port>9080</server.http.port>
+        <server.https.port>9443</server.https.port>
+        <!-- Liberty is managed through its HTTPS port, by the administrator that the container-deploy-plugin
+             adds to a server that it starts. A server that is started some other way has to have one -->
+        <server.adminHost>localhost</server.adminHost>
+        <server.adminUrl>https://${server.adminHost}:${server.https.port}</server.adminUrl>
+        <server.adminUser>admin</server.adminUser>
+        <server.adminPassword>admin</server.adminPassword>
+        <!-- Arquillian starts and stops the applications of a server that the build started,
+             and deploys remotely to any other server, which is where the profiles change this -->
+        <server.arquillian.container>openliberty</server.arquillian.container>
+        <server.arquillian.container.docker>openliberty-remote</server.arquillian.container.docker>
+        <server.start.executable>${dependencies.output-directory}/${server.dir}/bin/server${server.executable.suffix}</server.start.executable>
+        <server.start.command>start</server.start.command>
+        <server.stop.command>stop</server.stop.command>
+    </properties>
+
+    <profiles>
+        <!-- The build did not start the server, so nothing is assumed about where it is,
+             and Arquillian deploys to it remotely -->
+        <profile>
+            <id>server-local</id>
+            <properties>
+                <arquillian.liberty.artifactId>arquillian-liberty-remote-jakarta</arquillian.liberty.artifactId>
+                <server.arquillian.container>${server.arquillian.container.docker}</server.arquillian.container>
+            </properties>
+        </profile>
+        <profile>
+            <id>server-remote</id>
+            <properties>
+                <arquillian.liberty.artifactId>arquillian-liberty-remote-jakarta</arquillian.liberty.artifactId>
+            </properties>
+        </profile>
+        <profile>
+            <id>server-docker</id>
+            <properties>
+                <arquillian.liberty.artifactId>arquillian-liberty-remote-jakarta</arquillian.liberty.artifactId>
+            </properties>
+        </profile>
+    </profiles>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.openliberty.arquillian</groupId>
+            <artifactId>${arquillian.liberty.artifactId}</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.openliberty.arquillian</groupId>
+                <artifactId>arquillian-liberty-managed-jakarta</artifactId>
+                <version>${arquillian.liberty.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.container</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.testenricher</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.protocol</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>io.openliberty.arquillian</groupId>
+                <artifactId>arquillian-liberty-remote-jakarta</artifactId>
+                <version>${arquillian.liberty.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.container</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.testenricher</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.jboss.arquillian.protocol</groupId>
+                        <artifactId>*</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <!-- Arquillian containers are configured here, so projects do not have to have them
+                                 in their arquillian.xml. This one is for the server that the build unpacked and started -->
+                            <arq.container.openliberty.default>true</arq.container.openliberty.default>
+                            <arq.container.openliberty.configuration.wlpHome>${dependencies.output-directory}/${server.dir}</arq.container.openliberty.configuration.wlpHome>
+                            <arq.container.openliberty.configuration.httpPort>${server.http.port}</arq.container.openliberty.configuration.httpPort>
+                            <arq.container.openliberty.configuration.allowConnectingToRunningServer>true</arq.container.openliberty.configuration.allowConnectingToRunningServer>
+                            <!-- And this one is for any other server, which is not looked for on this machine -->
+                            <arq.container.openliberty-remote.configuration.hostName>${server.adminHost}</arq.container.openliberty-remote.configuration.hostName>
+                            <arq.container.openliberty-remote.configuration.serverName>${openliberty.server.name}</arq.container.openliberty-remote.configuration.serverName>
+                            <arq.container.openliberty-remote.configuration.username>${server.adminUser}</arq.container.openliberty-remote.configuration.username>
+                            <arq.container.openliberty-remote.configuration.password>${server.adminPassword}</arq.container.openliberty-remote.configuration.password>
+                            <arq.container.openliberty-remote.configuration.httpPort>${server.http.port}</arq.container.openliberty-remote.configuration.httpPort>
+                            <arq.container.openliberty-remote.configuration.httpsPort>${server.https.port}</arq.container.openliberty-remote.configuration.httpsPort>
+                            <httpPort>${server.http.port}</httpPort>
+                            <openliberty.features>${openliberty.features}</openliberty.features>
+                        </systemPropertyVariables>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

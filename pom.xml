@@ -53,6 +53,8 @@
         <module>server-common</module>
         <module>payara-pom</module>
         <module>glassfish-pom</module>
+        <module>wildfly-pom</module>
+        <module>openliberty-pom</module>
         <module>quarkus-pom</module>
     </modules>
 

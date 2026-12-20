@@ -16,11 +16,11 @@
     </parent>
 
     <name>Server Common</name>
-    <description>No-boilerplate Maven builds: common parent POM for Payara and GlassFish applications</description>
+    <description>No-boilerplate Maven builds: common parent POM for application servers</description>
 
     <properties>
         <eclipselink.version>5.0.2</eclipselink.version>
-        <container.deploy.plugin.version>1.5.5</container.deploy.plugin.version>
+        <container.deploy.plugin.version>1.6</container.deploy.plugin.version>
         <root.basedir>${maven.multiModuleProjectDirectory}</root.basedir>
         <dependencies.output-directory>${root.basedir}/target/dependency</dependencies.output-directory>
         <dependencies.markers-directory>${root.basedir}/target/dependency-maven-plugin-markers</dependencies.markers-directory>
@@ -29,13 +29,25 @@
         <server.start.skip>${server.start.disable}</server.start.skip>
         <!-- Maven version range of supported JDKs for running the server, set by child POMs -->
         <server.jdk.range>[17,)</server.jdk.range>
+        <!-- Type of the server for the container-deploy-plugin, set by child POMs other than Payara and GlassFish -->
+        <server.type/>
         <server.imageName/>
         <server.dir/>
         <server.groupId>com.example</server.groupId>
         <server.artifactId>example</server.artifactId>
         <server.version>999</server.version>
-        <server.asadmin.executable.suffix/>
-        <server.asadmin.executable>${root.basedir}/target/dependency/${server.dir}/bin/asadmin${server.asadmin.executable.suffix}</server.asadmin.executable>
+        <!-- Suffix of the scripts of the server: the one that child POMs set for Unix, which is .bat on Windows -->
+        <server.executable.suffix.unix/>
+        <server.executable.suffix>${server.executable.suffix.unix}</server.executable.suffix>
+        <!-- How the server is started and stopped, asadmin by default, overridden by child POMs of other servers -->
+        <server.start.executable>${dependencies.output-directory}/${server.dir}/bin/asadmin${server.executable.suffix}</server.start.executable>
+        <server.start.command>start-domain</server.start.command>
+        <server.start.async>false</server.start.async>
+        <server.stop.executable>${server.start.executable}</server.stop.executable>
+        <server.stop.command>stop-domain</server.stop.command>
+        <!-- JPA static metamodel generator, the one of the persistence provider that the server uses -->
+        <jpa.modelgen.groupId>org.eclipse.persistence</jpa.modelgen.groupId>
+        <jpa.modelgen.artifactId>org.eclipse.persistence.jpa.modelgen.processor</jpa.modelgen.artifactId>
         <server.http.port>8080</server.http.port>
         <server.https.port>8181</server.https.port>
         <server.arquillian.container/>
@@ -89,15 +101,15 @@
                 </os>
             </activation>
             <properties>
-                <server.asadmin.executable.suffix>.bat</server.asadmin.executable.suffix>
+                <server.executable.suffix>.bat</server.executable.suffix>
             </properties>
         </profile>
     </profiles>
 
     <dependencies>
         <dependency>
-            <groupId>org.eclipse.persistence</groupId>
-            <artifactId>org.eclipse.persistence.jpa.modelgen.processor</artifactId>
+            <groupId>${jpa.modelgen.groupId}</groupId>
+            <artifactId>${jpa.modelgen.artifactId}</artifactId>
             <scope>provided</scope>
         </dependency>
     </dependencies>
@@ -114,11 +126,6 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>com.flowlogix.plugins</groupId>
-                <artifactId>container-deploy-plugin</artifactId>
-                <version>${container.deploy.plugin.version}</version>
-            </plugin>
             <plugin>
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
@@ -167,17 +174,20 @@
                 </executions>
             </plugin>
             <plugin>
+                <!-- How the server is started and stopped, which the container-deploy-plugin below runs -->
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <executions>
                     <execution>
                         <id>start-domain</id>
-                        <phase>pre-integration-test</phase>
+                        <phase>none</phase>
                         <configuration>
-                            <executable>${server.asadmin.executable}</executable>
+                            <executable>${server.start.executable}</executable>
                             <skip>${server.start.skip}</skip>
+                            <async>${server.start.async}</async>
+                            <asyncDestroyOnShutdown>false</asyncDestroyOnShutdown>
                             <arguments>
-                                <argument>start-domain</argument>
+                                <argument>${server.start.command}</argument>
                             </arguments>
                         </configuration>
                         <goals>
@@ -186,17 +196,46 @@
                     </execution>
                     <execution>
                         <id>stop-domain</id>
-                        <phase>post-integration-test</phase>
+                        <phase>none</phase>
                         <configuration>
-                            <executable>${server.asadmin.executable}</executable>
+                            <executable>${server.stop.executable}</executable>
                             <skip>${server.start.skip}</skip>
                             <arguments>
-                                <argument>stop-domain</argument>
+                                <argument>${server.stop.command}</argument>
                             </arguments>
                         </configuration>
                         <goals>
                             <goal>exec</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Starts the server with the start-domain execution above, waits until it is ready and configures it.
+                     After the plugin that unpacks the server, because both are in the same phase -->
+                <groupId>com.flowlogix.plugins</groupId>
+                <artifactId>container-deploy-plugin</artifactId>
+                <version>${container.deploy.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>start-server</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>start</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${server.start.skip}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>stop-server</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>stop</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${server.start.skip}</skip>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -213,6 +252,8 @@
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <configuration>
                         <systemPropertyVariables>
+                            <!-- Tells the server that runs in a container what it is, in the server-docker profile -->
+                            <server.type>${server.type}</server.type>
                             <server.image.name>${server.imageName}</server.image.name>
                             <test.containers.skip>${testcontainers.skip}</test.containers.skip>
                             <httpsPort>${server.https.port}</httpsPort>
