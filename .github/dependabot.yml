@@ -23,6 +23,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "fish.payara.extras:payara-micro"
         update-types: ["version-update:semver-major"]
+      # must stay on the major version of Hibernate that WildFly includes
+      - dependency-name: "org.hibernate.orm:hibernate-processor"
+        update-types: ["version-update:semver-major"]
 
 # Dependencies for GitHub Actions
   - package-ecosystem: 'github-actions'
