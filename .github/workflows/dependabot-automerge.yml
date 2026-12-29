@@ -79,5 +79,13 @@ jobs:
                 await github.rest.pulls.merge({
                   owner, repo, pull_number: pr.number, merge_method: 'squash',
                 });
+                // Dependabot's own branch cleanup is unreliable, delete explicitly
+                try {
+                  await github.rest.git.deleteRef({ owner, repo, ref: `heads/${pr.head.ref}` });
+                  core.info(`Deleted branch ${pr.head.ref}`);
+                } catch (e) {
+                  if (e.status !== 422 && e.status !== 404) throw e;
+                  core.info(`Branch ${pr.head.ref} already deleted`);
+                }
               }
             }
