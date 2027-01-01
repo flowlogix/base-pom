@@ -71,6 +71,7 @@
         <javadoc.snippet.path.options>--snippet-path ${javadoc.snippet.path}</javadoc.snippet.path.options>
         <checkstyle.configLocation>checkstyle.xml</checkstyle.configLocation>
         <checkstyle.headerLocation>flowlogix-header.txt</checkstyle.headerLocation>
+        <checkstyle.headerEndYears>20(2[6-9]|[3-9][0-9])</checkstyle.headerEndYears>
         <checkstyle.suppressionsLocation/>
         <checkstyle.excludes>**/module-info.java</checkstyle.excludes>
         <checkstyle.consoleOutput>true</checkstyle.consoleOutput>
@@ -324,6 +325,7 @@
                 <configuration>
                     <failsOnError>true</failsOnError>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <propertyExpansion>checkstyle.headerEndYears=${checkstyle.headerEndYears}</propertyExpansion>
                 </configuration>
                 <executions>
                     <execution>

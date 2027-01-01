@@ -83,9 +83,21 @@
 
     <!-- Checks for Headers                                -->
     <!-- See http://checkstyle.sf.net/config_header.html   -->
+    <!-- Header stops at the first mismatch, so check everything but the copyright line, -->
+    <!-- then check in full unless the file has a Flow Logix copyright end year matching checkstyle.headerEndYears -->
     <module name="Header">
         <property name="headerFile" value="${checkstyle.header.file}"/>
+        <property name="ignoreLines" value="2"/>
         <property name="fileExtensions" value="java"/>
+    </module>
+    <module name="Header">
+        <property name="id" value="headerCopyright"/>
+        <property name="headerFile" value="${checkstyle.header.file}"/>
+        <property name="fileExtensions" value="java"/>
+    </module>
+    <module name="SuppressWithPlainTextCommentFilter">
+        <property name="offCommentFormat" value="Copyright \(C\) 2011-${checkstyle.headerEndYears} Flow Logix, Inc\."/>
+        <property name="idFormat" value="headerCopyright"/>
     </module>
 
     <module name="LineLength">
