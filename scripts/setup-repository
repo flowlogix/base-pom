@@ -1,0 +1,150 @@
+#!/usr/bin/env -S java --enable-native-access=ALL-UNNAMED --source 25
+
+// Sets up a GitHub repository for CI:
+// - optionally creates the Jenkins webhook
+// - stores the automerge token as the GH_AUTOMERGE_TOKEN Dependabot secret
+//
+// Requires only Java 25+, libsodium is downloaded from Maven Central on first use
+// Usage: setup-repository <gh_user/my_repo>
+
+import module java.base;
+import module java.net.http;
+import static java.lang.foreign.ValueLayout.*;
+
+// explicit class, since the file name is not a valid class name for a compact source file
+class SetupRepository {
+    static final String API = "https://api.github.com/repos/";
+    static final String WEBHOOK_URL = "https://jenkins.flowlogix.com/github-webhook/";
+    static final String SECRET_NAME = "GH_AUTOMERGE_TOKEN";
+
+    final HttpClient client = HttpClient.newHttpClient();
+    String token;
+
+    void main(String[] args) throws Throwable {
+        if (args.length != 1) {
+            IO.println("Usage: setup-repository <repository_relative_path>");
+            IO.println("Example: setup-repository gh_user/my_repo");
+            System.exit(1);
+        }
+        String repo = args[0].replaceAll("/+$", "");
+        token = readSecret("Enter your GitHub token: ");
+        String webhookSecret = readSecret("Enter your webhook secret (leave blank to skip webhook creation): ");
+        if (token.isEmpty()) {
+            fail("GitHub token is required");
+        }
+
+        // Create a Dependabot secret for the automerge token, encrypted with the repository's public key
+        String publicKey = send("GET", API + repo + "/dependabot/secrets/public-key", null);
+        String encrypted = Base64.getEncoder().encodeToString(seal(token.getBytes(StandardCharsets.UTF_8),
+                Base64.getDecoder().decode(jsonField(publicKey, "key"))));
+        send("PUT", API + repo + "/dependabot/secrets/" + SECRET_NAME,
+                "{\"encrypted_value\":\"%s\",\"key_id\":\"%s\"}".formatted(encrypted, jsonField(publicKey, "key_id")));
+        IO.println("Dependabot secret " + SECRET_NAME + " set");
+
+        if (!webhookSecret.isEmpty()) {
+            send("POST", API + repo + "/hooks", """
+                    {
+                      "name": "web",
+                      "active": true,
+                      "events": ["push", "pull_request", "check_run", "issue_comment", "repository"],
+                      "config": {
+                        "url": "%s",
+                        "content_type": "json",
+                        "secret": "%s"
+                      }
+                    }
+                    """.formatted(WEBHOOK_URL, webhookSecret.replace("\\", "\\\\").replace("\"", "\\\"")));
+            IO.println("Webhook created");
+        }
+    }
+
+    String send(String method, String url, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(url))
+                .header("Authorization", "Bearer " + token)
+                .header("Accept", "application/vnd.github+json")
+                .header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() / 100 != 2) {
+            fail("%s %s failed with HTTP %d: %s".formatted(method, url, response.statusCode(), response.body()));
+        }
+        return response.body();
+    }
+
+    static String readSecret(String prompt) {
+        if (System.console() != null) {
+            char[] value = System.console().readPassword("%s", prompt);
+            return value == null ? "" : new String(value).strip();
+        }
+        String value = IO.readln(prompt);
+        return value == null ? "" : value.strip();
+    }
+
+    static void fail(String message) {
+        System.err.println("Error: " + message);
+        System.exit(1);
+    }
+
+    static String jsonField(String json, String name) {
+        var matcher = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+        if (!matcher.find()) {
+            fail("'" + name + "' not found in response: " + json);
+        }
+        return matcher.group(1);
+    }
+
+    static final String LAZYSODIUM_VERSION = "5.2.0";
+    static final String LAZYSODIUM_SHA256 = "29b495c9ba2fbb7ce0c198f3df48efcba753d1a112c2e7a7078d7491a770d2b6";
+
+    /// GitHub requires secrets to be encrypted as a libsodium sealed box, which the JDK cannot produce
+    byte[] seal(byte[] message, byte[] recipientKey) throws Throwable {
+        if (recipientKey.length != 32) {
+            fail("unexpected public key length: " + recipientKey.length);
+        }
+        try (var arena = Arena.ofConfined()) {
+            var linker = Linker.nativeLinker();
+            var sodium = SymbolLookup.libraryLookup(libsodium(), arena);
+            linker.downcallHandle(sodium.findOrThrow("sodium_init"), FunctionDescriptor.of(JAVA_INT)).invoke();
+            var sealed = arena.allocate(message.length + 48);
+            int result = (int) linker.downcallHandle(sodium.findOrThrow("crypto_box_seal"),
+                    FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS)).invoke(sealed,
+                    arena.allocateFrom(JAVA_BYTE, message), (long) message.length,
+                    arena.allocateFrom(JAVA_BYTE, recipientKey));
+            if (result != 0) {
+                fail("encryption failed");
+            }
+            return sealed.toArray(JAVA_BYTE);
+        }
+    }
+
+    /// libsodium has no official binaries for all platforms, so the one bundled with lazysodium-java is used.
+    /// Cached outside of the local Maven repository, since only the native library is extracted.
+    Path libsodium() throws Exception {
+        boolean arm = System.getProperty("os.arch").equals("aarch64");
+        String entry = switch (System.getProperty("os.name").toLowerCase().split("\\W")[0]) {
+            case "mac" -> arm ? "mac_arm/libsodium.dylib" : "mac/libsodium.dylib";
+            case "windows" -> "windows64/libsodium.dll";
+            default -> arm ? "arm64/libsodium.so" : "linux64/libsodium.so";
+        };
+        Path cached = Path.of(System.getProperty("user.home"), ".cache", "flowlogix",
+                "lazysodium-" + LAZYSODIUM_VERSION, entry);
+        if (Files.exists(cached)) {
+            return cached;
+        }
+
+        byte[] jar = client.send(HttpRequest.newBuilder(URI.create(
+                "https://repo1.maven.org/maven2/com/goterl/lazysodium-java/%1$s/lazysodium-java-%1$s.jar"
+                        .formatted(LAZYSODIUM_VERSION))).build(), HttpResponse.BodyHandlers.ofByteArray()).body();
+        if (!LAZYSODIUM_SHA256.equals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar)))) {
+            fail("lazysodium-java download failed or does not match the expected checksum");
+        }
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(jar))) {
+            while (!zip.getNextEntry().getName().equals(entry)) { }
+            Files.createDirectories(cached.getParent());
+            Files.copy(zip, cached);
+        }
+        return cached;
+    }
+}

@@ -1,0 +1,53 @@
+#!/usr/bin/env -S java --source 25
+
+// GitHub has no API for creating fine-grained PATs, so this opens the
+// token creation page with the name and permissions pre-filled.
+//
+// Requires only Java 25+
+// Usage: create-automerge-token [org]
+
+import module java.base;
+import java.awt.Desktop;
+
+// explicit class, since the file name is not a valid class name for a compact source file
+class CreateAutomergeToken {
+    static final List<String> PERMISSIONS = List.of(
+            "statuses=read",             // Commit statuses: read-only (getCombinedStatusForRef)
+            "contents=write",            // Contents: read/write (pulls.merge)
+            "metadata=read",             // Metadata: read-only (required)
+            "pull_requests=write",       // Pull requests: read/write (approve and merge)
+            "dependabot_secrets=write",  // Dependabot secrets: read/write
+            "repository_hooks=write");   // Webhooks: read/write (setup-repository webhook creation)
+
+    void main(String[] args) throws IOException {
+        String org = args.length > 0 ? args[0] : "";
+        String name = prompt("Enter the name of the PAT", "AutoMerge Token");
+        String expires = prompt("Expiration in days", "90");
+
+        String url = "https://github.com/settings/personal-access-tokens/new?name=" + encode(name)
+                + "&expires_in=" + encode(expires) + "&" + String.join("&", PERMISSIONS);
+        if (!org.isBlank()) {
+            url += "&target_name=" + encode(org);
+        }
+
+        IO.println("Opening token creation page.");
+        IO.println("IMPORTANT: under 'Repository access', select 'All repositories' "
+                + "(public and private), then click 'Generate token'.");
+        // prevents the Dock icon from appearing on macOS
+        System.setProperty("apple.awt.UIElement", "true");
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            Desktop.getDesktop().browse(URI.create(url));
+        } else {
+            IO.println(url);
+        }
+    }
+
+    static String prompt(String message, String defaultValue) {
+        String value = IO.readln("%s [%s]: ".formatted(message, defaultValue));
+        return value == null || value.isBlank() ? defaultValue : value.strip();
+    }
+
+    static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+}
